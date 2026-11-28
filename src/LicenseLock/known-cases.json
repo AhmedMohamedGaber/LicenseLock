@@ -3,24 +3,24 @@
     "id": "MediatR",
     "minVersion": "13.0.0",
     "category": "Commercial",
-    "license": "Commercial (Lucky Penny Software)",
-    "note": "MediatR 13+ moved to a paid commercial license from Lucky Penny Software.",
-    "source": "https://www.nuget.org/packages/MediatR"
+    "license": "RPL-1.5 OR Commercial (Lucky Penny Software)",
+    "note": "MediatR 13.0.0 and later is dual-licensed under RPL-1.5 or the Lucky Penny Software commercial license. Earlier versions stay under Apache-2.0.",
+    "source": "https://luckypennysoftware.com/faq"
   },
   {
     "id": "AutoMapper",
     "minVersion": "15.0.0",
     "category": "Commercial",
-    "license": "Commercial (Lucky Penny Software)",
-    "note": "AutoMapper 15+ moved to a paid commercial license from Lucky Penny Software.",
-    "source": "https://www.nuget.org/packages/AutoMapper"
+    "license": "RPL-1.5 OR Commercial (Lucky Penny Software)",
+    "note": "AutoMapper 15.0.0 and later is dual-licensed under RPL-1.5 or the Lucky Penny Software commercial license. Earlier versions stay under Apache-2.0.",
+    "source": "https://luckypennysoftware.com/faq"
   },
   {
     "id": "MassTransit",
     "minVersion": "9.0.0",
     "category": "Commercial",
     "license": "Commercial",
-    "note": "MassTransit 9 moved from Apache-2.0 to a commercial license.",
+    "note": "MassTransit v9 moved from Apache-2.0 to a commercial license (announced April 2025).",
     "source": "https://masstransit.io/introduction/v9-announcement"
   },
   {
@@ -28,31 +28,23 @@
     "minVersion": "8.0.0",
     "category": "Commercial",
     "license": "Commercial (Xceed)",
-    "note": "FluentAssertions 8+ requires a paid license for commercial use (Xceed).",
-    "source": "https://www.nuget.org/packages/FluentAssertions"
+    "note": "FluentAssertions 8 and later is under the Xceed Community License (non-commercial use). Commercial use requires a paid subscription. Earlier versions stay under Apache-2.0.",
+    "source": "https://xceed.com/fluent-assertions-faq/"
   },
   {
     "id": "PDFsharp",
     "minVersion": "6.5.0",
     "category": "StrongCopyleft",
     "license": "AGPL-3.0-or-later OR Commercial",
-    "note": "PDFsharp 6.5.0 switched to dual AGPL/commercial licensing, shipped as a minor update.",
-    "source": "https://www.nuget.org/packages/PDFsharp"
+    "note": "PDFsharp 6.5.0 moved from MIT to a dual AGPL or commercial license, shipped as a minor update.",
+    "source": "https://docs.pdfsharp.net/General/License/License.html"
   },
   {
     "id": "TickerQ",
     "minVersion": "10.5.0",
     "category": "Commercial",
-    "license": "Commercial",
-    "note": "TickerQ changed its license to commercial, shipped as a minor version bump.",
-    "source": "https://www.nuget.org/packages/TickerQ"
-  },
-  {
-    "id": "Polly",
-    "minVersion": "8.5.0",
-    "category": "Custom",
-    "license": "Custom (Open Source Maintainer Fee)",
-    "note": "Polly moved under the Open Source Maintainer Fee model; some uses now require payment.",
-    "source": "https://www.nuget.org/packages/Polly"
+    "license": "TickerQ Software License Agreement (source-available, Community or Commercial)",
+    "note": "TickerQ 10.5.0 moved from MIT OR Apache-2.0 to the TickerQ Software License Agreement, shipped as a minor version bump. Earlier releases keep their original terms.",
+    "source": "https://tickerq.net/docs/5.x/changelog"
   }
 ]

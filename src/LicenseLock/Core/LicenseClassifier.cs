@@ -7,14 +7,14 @@ public static class LicenseClassifier
     {
         "MIT", "MIT-0", "Apache-2.0", "BSD-1-Clause", "BSD-2-Clause", "BSD-3-Clause",
         "0BSD", "ISC", "MS-PL", "Unlicense", "CC0-1.0", "Zlib", "BSL-1.0", "WTFPL",
-        "PostgreSQL", "UPL-1.0", "Artistic-2.0", "Python-2.0", "CC-BY-4.0", "NCSA"
+        "PostgreSQL", "UPL-1.0", "ECL-2.0", "Artistic-2.0", "Python-2.0", "CC-BY-4.0", "NCSA"
     };
 
     private static readonly string[] WeakCopyleftPrefixes =
         ["LGPL", "MPL-", "EPL-", "EUPL", "CDDL", "CPL-", "MS-RL", "CPAL"];
 
     private static readonly string[] StrongCopyleftPrefixes =
-        ["AGPL", "GPL", "SSPL", "CC-BY-SA", "OSL-", "ECL-2.0"];
+        ["AGPL", "GPL", "SSPL", "CC-BY-SA", "OSL-"];
 
     private static readonly string[] CommercialMarkers =
         ["commercial", "lucky penny", "proprietary", "xceed"];

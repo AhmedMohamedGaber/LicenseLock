@@ -88,6 +88,16 @@ public static class DiffEngine
 
     private static PackageChange ClassifyAdded(ResolvedPackage package)
     {
+        // A new dependency can already sit on the changed side of a documented relicensing.
+        var known = KnownCases.FindTransition(package.Id, null, package.Version);
+        if (known is not null)
+        {
+            return new PackageChange(
+                ChangeKind.Added, Severity.Fail, package.Id, null, package.Version, null,
+                new LicenseInfo(LicenseKind.Url, known.License),
+                $"{known.Note} (documented change: {known.Source})");
+        }
+
         var category = LicenseClassifier.Categorize(package.License);
         var severity = category switch
         {

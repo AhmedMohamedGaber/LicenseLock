@@ -12,6 +12,7 @@ public class ClassifierTests
     [InlineData("MIT OR Apache-2.0", LicenseCategory.Permissive)]
     [InlineData("LGPL-2.1-only", LicenseCategory.WeakCopyleft)]
     [InlineData("MPL-2.0", LicenseCategory.WeakCopyleft)]
+    [InlineData("ECL-2.0", LicenseCategory.Permissive)]
     [InlineData("GPL-3.0-only", LicenseCategory.StrongCopyleft)]
     [InlineData("AGPL-3.0-or-later", LicenseCategory.StrongCopyleft)]
     [InlineData("AGPL-3.0-or-later OR LicenseRef-commercial", LicenseCategory.Commercial)]

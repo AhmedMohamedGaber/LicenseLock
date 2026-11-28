@@ -90,4 +90,23 @@ public class KnownCasesTests
             Assert.False(string.IsNullOrWhiteSpace(knownCase.Source));
         }
     }
+
+    [Fact]
+    public void Newly_Added_Package_On_The_Changed_Side_Of_A_Known_Case_Fails()
+    {
+        using var project = new FakeProject();
+        project.AddPackage("Newtonsoft.Json", "13.0.3", licenseExpression: "MIT");
+        LicenseLock.Cli.App.Run(new[] { "init", "--path", project.Root, "--lock", project.LockPath },
+            new StringWriter(), new StringWriter());
+
+        project.AddPackage("MediatR", "13.0.0", licenseExpression: "MIT");
+
+        var output = new StringWriter();
+        var exit = LicenseLock.Cli.App.Run(
+            new[] { "check", "--path", project.Root, "--lock", project.LockPath },
+            output, new StringWriter());
+
+        Assert.Equal(1, exit);
+        Assert.Contains("MediatR", output.ToString());
+    }
 }

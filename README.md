@@ -18,11 +18,11 @@ In the last year, several popular .NET packages changed their license, and some 
 
 | Package | Change | How it shipped |
 | --- | --- | --- |
-| MediatR, AutoMapper | MIT → paid commercial license (Lucky Penny) | major version |
+| MediatR, AutoMapper | Apache-2.0 → RPL-1.5 or paid commercial license (Lucky Penny Software) | major version |
 | MassTransit | Apache-2.0 → commercial | major version |
 | FluentAssertions | Apache-2.0 → paid for commercial use (Xceed) | major version |
-| PDFsharp | MIT → AGPL-3.0 **or** commercial | **minor update (6.2 → 6.5)** |
-| TickerQ | open source → commercial | **minor update** |
+| PDFsharp | MIT → AGPL **or** commercial | **minor update (6.2 → 6.5)** |
+| TickerQ | MIT or Apache-2.0 → source-available (Community or Commercial subscription) | **minor update (10.4 → 10.5)** |
 
 When the change ships in a minor update, automated dependency PRs merge it without anyone noticing. NuGet itself does not warn you: this is [NuGet/Home#11520](https://github.com/NuGet/Home/issues/11520), open since 2022, which proposes exactly this design (a committed licenses file, diffed on restore). LicenseLock is that design as a tool you can use today.
 
@@ -108,7 +108,7 @@ Tune with `--fail-on warning` or `--fail-on info`.
 
 ### Documented recent changes
 
-Some real license changes never touched the nuspec license field. LicenseLock ships a small list of documented transitions (MediatR 13+, AutoMapper 15+, MassTransit 9+, FluentAssertions 8+, PDFsharp 6.5+, TickerQ 10.5+) and fails the check when an update crosses one, even if the metadata looks identical. The list lives in [`src/LicenseLock/known-cases.json`](src/LicenseLock/known-cases.json) and is covered by tests; PRs adding documented cases are welcome.
+Some real license changes never touched the nuspec license field. LicenseLock ships a small list of documented transitions (MediatR 13+, AutoMapper 15+, MassTransit 9+, FluentAssertions 8+, PDFsharp 6.5+, TickerQ 10.5+; each entry links its source) and fails the check when an update crosses one, even if the metadata looks identical. The list lives in [`src/LicenseLock/known-cases.json`](src/LicenseLock/known-cases.json) and is covered by tests; PRs adding documented cases are welcome.
 
 ## How it compares
 

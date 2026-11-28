@@ -38,11 +38,25 @@ public static class PackageScanner
         var packages = new Dictionary<string, ResolvedPackage>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in files)
         foreach (var package in ReadAssetsFile(file))
+        {
+            // The same package can resolve to different versions in different projects.
+            // Keep the highest version so the result does not depend on file order.
+            if (packages.TryGetValue(package.Id, out var existing) && !IsNewer(package, existing))
+                continue;
             packages[package.Id] = package;
+        }
 
         return packages.Values
             .OrderBy(p => p.Id, StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    private static bool IsNewer(ResolvedPackage candidate, ResolvedPackage existing)
+    {
+        if (SemanticVersion.TryParse(candidate.Version, out var a) &&
+            SemanticVersion.TryParse(existing.Version, out var b))
+            return a > b;
+        return false;
     }
 
     private static IEnumerable<ResolvedPackage> ReadAssetsFile(string assetsPath)
@@ -85,14 +99,14 @@ public static class PackageScanner
                     ? p.GetString()
                     : null;
 
-                var license = ResolveLicense(packageFolders, relativePath, id, assetsPath);
+                var license = ResolveLicense(packageFolders, relativePath, id);
                 yield return new ResolvedPackage(id, version, license);
             }
         }
     }
 
     private static LicenseInfo ResolveLicense(
-        IReadOnlyList<string> packageFolders, string? relativePath, string id, string assetsPath)
+        IReadOnlyList<string> packageFolders, string? relativePath, string id)
     {
         if (relativePath is null || packageFolders.Count == 0)
             return LicenseInfo.Unknown;
@@ -115,7 +129,6 @@ public static class PackageScanner
         }
 
         // Package not in the local cache: the consuming project was probably not restored here.
-        _ = assetsPath;
         return LicenseInfo.Unknown;
     }
 
