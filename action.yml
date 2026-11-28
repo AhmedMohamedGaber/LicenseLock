@@ -1,0 +1,86 @@
+name: LicenseLock
+description: Fails pull requests that change a NuGet package license, and comments the diff.
+author: Ahmed Mohamed
+branding:
+  icon: lock
+  color: purple
+
+inputs:
+  github-token:
+    description: Token used to comment on the pull request.
+    required: true
+    default: ${{ github.token }}
+  path:
+    description: Project, solution or directory to scan.
+    required: false
+    default: .
+  fail-on:
+    description: Severity that fails the check run (fail, warning or info).
+    required: false
+    default: fail
+  tool-version:
+    description: LicenseLock tool version to install.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: 8.0.x
+
+    - name: Install LicenseLock
+      shell: bash
+      run: |
+        if [ -n "${{ inputs.tool-version }}" ]; then
+          dotnet tool install --global LicenseLock --version "${{ inputs.tool-version }}"
+        else
+          dotnet tool install --global LicenseLock
+        fi
+
+    - name: Restore
+      shell: bash
+      run: dotnet restore "${{ inputs.path }}"
+
+    - name: Check licenses
+      id: check
+      shell: bash
+      run: |
+        set +e
+        licenselock check --path "${{ inputs.path }}" --fail-on "${{ inputs.fail-on }}" --format markdown --output licenselock-report.md
+        code=$?
+        echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Comment on pull request
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('fs');
+          if (!fs.existsSync('licenselock-report.md')) return;
+          const body = fs.readFileSync('licenselock-report.md', 'utf8');
+          const marker = '<!-- licenselock-report -->';
+          const { data: comments } = await github.rest.issues.listComments({
+            owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number
+          });
+          const existing = comments.find(c => c.body && c.body.includes(marker));
+          if (existing) {
+            await github.rest.issues.updateComment({
+              owner: context.repo.owner, repo: context.repo.repo, comment_id: existing.id, body
+            });
+          } else {
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body
+            });
+          }
+
+    - name: Fail on license changes
+      if: steps.check.outputs.exit_code != '0'
+      shell: bash
+      run: |
+        echo "LicenseLock detected license changes at or above the '${{ inputs.fail-on }}' severity."
+        exit 1
