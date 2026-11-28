@@ -106,7 +106,7 @@ internal static class PackageScanner
     }
 
     private static LicenseInfo ResolveLicense(
-        IReadOnlyList<string> packageFolders, string? relativePath, string id)
+        List<string> packageFolders, string? relativePath, string id)
     {
         if (relativePath is null || packageFolders.Count == 0)
             return LicenseInfo.Unknown;
