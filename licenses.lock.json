@@ -1,8 +1,13 @@
 {
   "version": 1,
   "generatedBy": "licenselock/0.1.0",
-  "generatedAtUtc": "2026-11-28T03:20:40.4431671\u002B00:00",
   "packages": [
+    {
+      "id": "coverlet.collector",
+      "version": "6.0.2",
+      "licenseKind": "Spdx",
+      "license": "MIT"
+    },
     {
       "id": "Microsoft.CodeCoverage",
       "version": "17.11.1",

@@ -1,0 +1,29 @@
+name: Documented license change
+description: Propose a package for the documented relicensing list
+labels: [known-case]
+body:
+  - type: input
+    id: package
+    attributes:
+      label: Package id
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: First affected version
+    validations:
+      required: true
+  - type: input
+    id: change
+    attributes:
+      label: License before and after
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source link (vendor announcement or license text)
+      description: Entries without a verifiable source are not added.
+    validations:
+      required: true

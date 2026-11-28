@@ -6,21 +6,22 @@ namespace LicenseLock.Tests;
 public class ClassifierTests
 {
     [Theory]
-    [InlineData("MIT", LicenseCategory.Permissive)]
-    [InlineData("Apache-2.0", LicenseCategory.Permissive)]
-    [InlineData("BSD-3-Clause", LicenseCategory.Permissive)]
-    [InlineData("MIT OR Apache-2.0", LicenseCategory.Permissive)]
-    [InlineData("LGPL-2.1-only", LicenseCategory.WeakCopyleft)]
-    [InlineData("MPL-2.0", LicenseCategory.WeakCopyleft)]
-    [InlineData("ECL-2.0", LicenseCategory.Permissive)]
-    [InlineData("GPL-3.0-only", LicenseCategory.StrongCopyleft)]
-    [InlineData("AGPL-3.0-or-later", LicenseCategory.StrongCopyleft)]
-    [InlineData("AGPL-3.0-or-later OR LicenseRef-commercial", LicenseCategory.Commercial)]
-    [InlineData("Commercial", LicenseCategory.Commercial)]
-    [InlineData("LicenseRef-LuckyPenny", LicenseCategory.Custom)]
-    [InlineData("SomethingMadeUp-1.0", LicenseCategory.Unknown)]
-    public void Categorizes_Spdx_Expressions(string expression, LicenseCategory expected)
+    [InlineData("MIT", "Permissive")]
+    [InlineData("Apache-2.0", "Permissive")]
+    [InlineData("BSD-3-Clause", "Permissive")]
+    [InlineData("MIT OR Apache-2.0", "Permissive")]
+    [InlineData("LGPL-2.1-only", "WeakCopyleft")]
+    [InlineData("MPL-2.0", "WeakCopyleft")]
+    [InlineData("ECL-2.0", "Permissive")]
+    [InlineData("GPL-3.0-only", "StrongCopyleft")]
+    [InlineData("AGPL-3.0-or-later", "StrongCopyleft")]
+    [InlineData("AGPL-3.0-or-later OR LicenseRef-commercial", "Commercial")]
+    [InlineData("Commercial", "Commercial")]
+    [InlineData("LicenseRef-LuckyPenny", "Custom")]
+    [InlineData("SomethingMadeUp-1.0", "Unknown")]
+    public void Categorizes_Spdx_Expressions(string expression, string expectedName)
     {
+        var expected = Enum.Parse<LicenseCategory>(expectedName);
         var category = LicenseClassifier.Categorize(new LicenseInfo(LicenseKind.Spdx, expression));
         Assert.Equal(expected, category);
     }

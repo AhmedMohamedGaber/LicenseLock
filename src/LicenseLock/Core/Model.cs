@@ -1,7 +1,7 @@
 namespace LicenseLock.Core;
 
 /// <summary>How a package declares its license in its nuspec.</summary>
-public enum LicenseKind
+internal enum LicenseKind
 {
     /// <summary>An SPDX license expression, e.g. MIT or (MIT OR Apache-2.0).</summary>
     Spdx,
@@ -14,7 +14,7 @@ public enum LicenseKind
 }
 
 /// <summary>Risk category a declared license falls into.</summary>
-public enum LicenseCategory
+internal enum LicenseCategory
 {
     Permissive,
     WeakCopyleft,
@@ -24,7 +24,7 @@ public enum LicenseCategory
     Unknown
 }
 
-public enum ChangeKind
+internal enum ChangeKind
 {
     Added,
     Removed,
@@ -32,7 +32,7 @@ public enum ChangeKind
     LicenseChanged
 }
 
-public enum Severity
+internal enum Severity
 {
     Info = 0,
     Warning = 1,
@@ -40,7 +40,7 @@ public enum Severity
 }
 
 /// <summary>A license as declared by one package version.</summary>
-public sealed record LicenseInfo(LicenseKind Kind, string Value)
+internal sealed record LicenseInfo(LicenseKind Kind, string Value)
 {
     public static readonly LicenseInfo Unknown = new(LicenseKind.Unknown, "");
 
@@ -58,10 +58,10 @@ public sealed record LicenseInfo(LicenseKind Kind, string Value)
 }
 
 /// <summary>One package resolved from the restore graph, with its license.</summary>
-public sealed record ResolvedPackage(string Id, string Version, LicenseInfo License);
+internal sealed record ResolvedPackage(string Id, string Version, LicenseInfo License);
 
 /// <summary>One difference between the lock file and the current restore graph.</summary>
-public sealed record PackageChange(
+internal sealed record PackageChange(
     ChangeKind Kind,
     Severity Severity,
     string Id,
@@ -72,7 +72,7 @@ public sealed record PackageChange(
     string? Note);
 
 /// <summary>Raised when the restore graph cannot be read.</summary>
-public sealed class ScanException : Exception
+internal sealed class ScanException : Exception
 {
     public ScanException(string message) : base(message) { }
 }

@@ -8,7 +8,7 @@ namespace LicenseLock.Core;
 /// license from the nuspec in the local NuGet package cache. Fully offline:
 /// it only reads what restore already downloaded.
 /// </summary>
-public static class PackageScanner
+internal static class PackageScanner
 {
     public static IReadOnlyList<string> FindAssetsFiles(string path)
     {

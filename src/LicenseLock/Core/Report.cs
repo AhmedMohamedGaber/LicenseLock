@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace LicenseLock.Core;
 
 /// <summary>Renders a diff as console text, Markdown (for PR comments) or JSON.</summary>
-public static class Report
+internal static class Report
 {
     public const string MarkdownMarker = "<!-- licenselock-report -->";
 
@@ -60,6 +60,42 @@ public static class Report
                $"{added} added, {removed} removed; {failures} failing, {warnings} warning(s).";
     }
 
+    /// <summary>Renders the full license inventory as JSON.</summary>
+    internal static string InventoryToJson(IReadOnlyList<ResolvedPackage> packages) =>
+        JsonSerializer.Serialize(
+            packages.Select(p => new
+            {
+                id = p.Id,
+                version = p.Version,
+                license = p.License.Display,
+                category = CategoryOf(p.License)
+            }),
+            JsonOptions);
+
+    /// <summary>Renders the full license inventory as a Markdown table.</summary>
+    internal static string InventoryToMarkdown(IReadOnlyList<ResolvedPackage> packages)
+    {
+        var writer = new StringWriter();
+        writer.WriteLine("| Package | Version | License | Category |");
+        writer.WriteLine("| --- | --- | --- | --- |");
+        foreach (var p in packages)
+            writer.WriteLine($"| {Cell(p.Id)} | {Cell(p.Version)} | {Cell(p.License.Display)} | {CategoryOf(p.License)} |");
+        return writer.ToString();
+    }
+
+    /// <summary>Renders the full license inventory as aligned console text.</summary>
+    internal static void WriteInventory(TextWriter writer, IReadOnlyList<ResolvedPackage> packages)
+    {
+        var width = packages.Count == 0 ? 0 : packages.Max(p => p.Id.Length + p.Version.Length + 1);
+        foreach (var p in packages)
+        {
+            var name = $"{p.Id} {p.Version}".PadRight(width);
+            writer.WriteLine($"{name}  {p.License.Display} ({CategoryOf(p.License)})");
+        }
+        writer.WriteLine();
+        writer.WriteLine($"{packages.Count} package(s).");
+    }
+
     public static string Describe(LicenseInfo? license) => license?.Display ?? "unknown";
 
     public static string CategoryOf(LicenseInfo? license) =>
@@ -112,7 +148,7 @@ public static class Report
                     ChangeKind.Removed => Describe(change.OldLicense),
                     _ => $"{Describe(change.OldLicense)} → {Describe(change.NewLicense)}"
                 };
-                writer.WriteLine($"| {change.Id} | {what} | {license} | {severity} |");
+                writer.WriteLine($"| {Cell(change.Id)} | {Cell(what)} | {Cell(license)} | {severity} |");
             }
 
             var noted = changes.Where(c => c.Note is not null).ToList();
@@ -135,7 +171,6 @@ public static class Report
     {
         var payload = new
         {
-            generatedAtUtc = DateTimeOffset.UtcNow.ToString("O"),
             summary = new
             {
                 licenseChanges = changes.Count(c => c.Kind == ChangeKind.LicenseChanged),
@@ -160,10 +195,16 @@ public static class Report
             })
         };
 
-        return JsonSerializer.Serialize(payload, new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-        });
+        return JsonSerializer.Serialize(payload, JsonOptions);
     }
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    /// <summary>Escapes characters that would break a Markdown table cell.</summary>
+    internal static string Cell(string value) =>
+        value.Replace("|", "\\|", StringComparison.Ordinal).Replace("\r", " ", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal);
 }

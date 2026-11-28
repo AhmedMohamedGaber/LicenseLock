@@ -39,6 +39,8 @@ public class KnownCasesTests
 
         Assert.Equal(1, exit);
         Assert.Contains(id, output.ToString());
+        if (newLicenseUrl is not null)
+            Assert.Contains("documented change", output.ToString());
     }
 
     [Fact]

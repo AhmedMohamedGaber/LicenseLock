@@ -1,4 +1,3 @@
-using Xunit;
 using System.Text.Json;
 
 namespace LicenseLock.Tests;
@@ -18,6 +17,8 @@ public sealed class FakeProject : IDisposable
         string? LicenseUrl = null);
 
     private readonly List<PackageSpec> _packages = new();
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     public string Root { get; } = Path.Combine(
         Path.GetTempPath(), "licenselock-tests", Guid.NewGuid().ToString("N"));
@@ -97,7 +98,7 @@ public sealed class FakeProject : IDisposable
             project = new { }
         };
 
-        File.WriteAllText(AssetsPath, JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(AssetsPath, JsonSerializer.Serialize(payload, JsonOptions));
     }
 
     public void Dispose()

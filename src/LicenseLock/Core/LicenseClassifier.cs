@@ -1,7 +1,7 @@
 namespace LicenseLock.Core;
 
 /// <summary>Classifies declared licenses into risk categories.</summary>
-public static class LicenseClassifier
+internal static class LicenseClassifier
 {
     private static readonly HashSet<string> Permissive = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -91,11 +91,12 @@ public static class LicenseClassifier
         return LicenseCategory.Unknown;
     }
 
-    private static IEnumerable<string> SplitOperands(string expression)
+    private static readonly string[] OperandSeparators = [" OR ", " AND ", " or ", " and "];
+
+    private static string[] SplitOperands(string expression)
     {
-        var withoutParens = expression.Replace("(", " ").Replace(")", " ");
-        return withoutParens.Split(new[] { " OR ", " AND ", " or ", " and " },
-            StringSplitOptions.RemoveEmptyEntries);
+        var withoutParens = expression.Replace("(", " ", StringComparison.Ordinal).Replace(")", " ", StringComparison.Ordinal);
+        return withoutParens.Split(OperandSeparators, StringSplitOptions.RemoveEmptyEntries);
     }
 
     private static bool ContainsCommercialMarker(string value)

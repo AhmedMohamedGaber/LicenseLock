@@ -4,7 +4,7 @@ namespace LicenseLock.Core;
 /// Minimal NuGet-style semantic version: numeric major.minor.patch plus an
 /// optional prerelease label. Enough for threshold comparisons.
 /// </summary>
-public readonly struct SemanticVersion : IComparable<SemanticVersion>
+internal readonly struct SemanticVersion : IComparable<SemanticVersion>
 {
     public SemanticVersion(int major, int minor, int patch, string prerelease)
     {

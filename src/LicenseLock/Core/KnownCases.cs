@@ -1,11 +1,10 @@
-using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace LicenseLock.Core;
 
 /// <summary>A documented recent license change, used to catch changes that never touch the nuspec license field.</summary>
-public sealed record KnownCase(
+internal sealed record KnownCase(
     string Id,
     string MinVersion,
     LicenseCategory Category,
@@ -13,11 +12,11 @@ public sealed record KnownCase(
     string Note,
     string Source);
 
-public static class KnownCases
+internal static class KnownCases
 {
     public static readonly IReadOnlyList<KnownCase> All = Load();
 
-    private static IReadOnlyList<KnownCase> Load()
+    private static List<KnownCase> Load()
     {
         var assembly = typeof(KnownCases).Assembly;
         using var stream = assembly.GetManifestResourceStream("LicenseLock.known-cases.json")

@@ -2,11 +2,23 @@ using LicenseLock.Core;
 
 namespace LicenseLock.Cli;
 
-/// <summary>Command line entry point: init, check, update.</summary>
-public static class App
+/// <summary>Command line entry point: init, check, update and list.</summary>
+internal static class App
 {
-    public const string Version = "0.1.0";
+    /// <summary>The tool version, read from the assembly so it always matches the package.</summary>
+    public static readonly string Version = ReadVersion();
 
+    private static string ReadVersion()
+    {
+        var informational = typeof(App).Assembly
+            .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()
+            .FirstOrDefault()?.InformationalVersion;
+        var plus = informational?.IndexOf('+', StringComparison.Ordinal) ?? -1;
+        return informational is null ? "0.0.0" : plus >= 0 ? informational[..plus] : informational;
+    }
+
+    /// <summary>Runs the CLI and returns the process exit code (0 ok, 1 failing changes, 2 bad arguments, 3 scan or file problem).</summary>
     public static int Run(string[] args, TextWriter? stdout = null, TextWriter? stderr = null)
     {
         var outWriter = stdout ?? Console.Out;
@@ -25,7 +37,7 @@ public static class App
         }
 
         var command = args[0].ToLowerInvariant();
-        if (command is not ("init" or "check" or "update"))
+        if (command is not ("init" or "check" or "update" or "list"))
         {
             errWriter.WriteLine($"error: unknown command '{args[0]}'.");
             PrintHelp(errWriter);
@@ -50,6 +62,7 @@ public static class App
                 "init" => Init(options, outWriter),
                 "check" => Check(options, outWriter),
                 "update" => Update(options, outWriter),
+                "list" => List(options, outWriter),
                 _ => 2
             };
         }
@@ -58,6 +71,29 @@ public static class App
             errWriter.WriteLine($"error: {ex.Message}");
             return 3;
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            errWriter.WriteLine($"error: {ex.Message}");
+            return 3;
+        }
+    }
+
+    private static int List(Options options, TextWriter output)
+    {
+        var packages = PackageScanner.Scan(options.Path);
+        switch (options.Format)
+        {
+            case OutputFormat.Markdown:
+                WriteOutput(options, Report.InventoryToMarkdown(packages), output);
+                break;
+            case OutputFormat.Json:
+                WriteOutput(options, Report.InventoryToJson(packages), output);
+                break;
+            default:
+                Report.WriteInventory(output, packages);
+                break;
+        }
+        return 0;
     }
 
     private static int Init(Options options, TextWriter output)
@@ -145,12 +181,13 @@ public static class App
               licenselock init     Record every package license in licenses.lock.json
               licenselock check    Diff the restore graph against the lock file
               licenselock update   Accept the current licenses into the lock file
+              licenselock list     Print every package license in the restore graph
 
             Options:
               -p, --path <dir>     Project, solution or directory to scan (default: current directory).
                                    Reads project.assets.json, so run 'dotnet restore' first.
               --lock <file>        Lock file location (default: licenses.lock.json next to --path).
-              --format <fmt>       check output: console (default), markdown or json.
+              --format <fmt>       check/list output: console (default), markdown or json.
               --output <file>      Write markdown/json output to a file instead of stdout.
               --fail-on <level>    Exit 1 at this severity: fail (default), warning or info.
               -h, --help           Show this help.
@@ -163,64 +200,4 @@ public static class App
               3  restore graph or lock file problem
             """);
     }
-
-    public enum OutputFormat { Console, Markdown, Json }
-
-    public sealed record Options(
-        string Path,
-        string LockPath,
-        OutputFormat Format,
-        string? OutputFile,
-        Severity FailOn)
-    {
-        public static Options Parse(IEnumerable<string> args)
-        {
-            var path = ".";
-            string? lockPath = null;
-            var format = OutputFormat.Console;
-            string? outputFile = null;
-            var failOn = Severity.Fail;
-
-            var list = args.ToList();
-            for (var i = 0; i < list.Count; i++)
-            {
-                string Next() => i + 1 < list.Count
-                    ? list[++i]
-                    : throw new ScanException($"Option '{list[i]}' needs a value.");
-
-                switch (list[i])
-                {
-                    case "-p":
-                    case "--path":
-                        path = Next();
-                        break;
-                    case "--lock":
-                        lockPath = Next();
-                        break;
-                    case "--format":
-                        format = Enum.TryParse<OutputFormat>(Next(), ignoreCase: true, out var f)
-                            ? f
-                            : throw new ScanException("--format must be console, markdown or json.");
-                        break;
-                    case "--output":
-                        outputFile = Next();
-                        break;
-                    case "--fail-on":
-                        failOn = Enum.TryParse<Severity>(Next(), ignoreCase: true, out var s)
-                            ? s
-                            : throw new ScanException("--fail-on must be fail, warning or info.");
-                        break;
-                    case var unknown:
-                        throw new ScanException($"Unknown option '{unknown}'.");
-                }
-            }
-
-            return new Options(
-                path,
-                lockPath ?? LockFile.DefaultPathFor(path),
-                format,
-                outputFile,
-                failOn);
-        }
-    }
-                         }
+}

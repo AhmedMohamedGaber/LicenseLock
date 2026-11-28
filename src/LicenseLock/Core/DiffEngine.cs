@@ -1,7 +1,7 @@
 namespace LicenseLock.Core;
 
 /// <summary>Diffs the committed lock file against the current restore graph.</summary>
-public static class DiffEngine
+internal static class DiffEngine
 {
     public static IReadOnlyList<PackageChange> Compute(
         IReadOnlyList<LockFile.Entry> baseline,
@@ -23,6 +23,7 @@ public static class DiffEngine
                 continue;
 
             var oldLicense = old.ToLicenseInfo();
+            var known = KnownCases.FindTransition(cur.Id, old.Version, cur.Version);
             if (oldLicense.Fingerprint != cur.License.Fingerprint)
             {
                 changes.Add(new PackageChange(
@@ -33,12 +34,11 @@ public static class DiffEngine
                     cur.Version,
                     oldLicense,
                     cur.License,
-                    null));
+                    known is null ? null : DocumentedNote(known)));
                 continue;
             }
 
             // The license string did not move, but a documented change may sit between the two versions.
-            var known = KnownCases.FindTransition(cur.Id, old.Version, cur.Version);
             if (known is not null)
             {
                 changes.Add(new PackageChange(
@@ -49,7 +49,7 @@ public static class DiffEngine
                     cur.Version,
                     oldLicense,
                     new LicenseInfo(LicenseKind.Url, known.License),
-                    $"{known.Note} (documented change: {known.Source})"));
+                    DocumentedNote(known)));
                 continue;
             }
 
@@ -86,6 +86,9 @@ public static class DiffEngine
             .ToList();
     }
 
+    private static string DocumentedNote(KnownCase known) =>
+        $"{known.Note} (documented change: {known.Source})";
+
     private static PackageChange ClassifyAdded(ResolvedPackage package)
     {
         // A new dependency can already sit on the changed side of a documented relicensing.
@@ -95,7 +98,7 @@ public static class DiffEngine
             return new PackageChange(
                 ChangeKind.Added, Severity.Fail, package.Id, null, package.Version, null,
                 new LicenseInfo(LicenseKind.Url, known.License),
-                $"{known.Note} (documented change: {known.Source})");
+                DocumentedNote(known));
         }
 
         var category = LicenseClassifier.Categorize(package.License);

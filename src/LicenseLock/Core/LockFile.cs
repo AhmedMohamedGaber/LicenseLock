@@ -3,13 +3,16 @@ using System.Text.Json.Serialization;
 
 namespace LicenseLock.Core;
 
-/// <summary>The committed licenses.lock.json file.</summary>
-public static class LockFile
+/// <summary>
+/// The committed licenses.lock.json file. Output is deterministic (sorted, no timestamp),
+/// so re-running <c>update</c> on an unchanged graph produces no git diff.
+/// </summary>
+internal static class LockFile
 {
     public const string DefaultFileName = "licenses.lock.json";
     public const int CurrentVersion = 1;
 
-    public sealed record Entry(
+    internal sealed record Entry(
         [property: JsonPropertyName("id")] string Id,
         [property: JsonPropertyName("version")] string Version,
         [property: JsonPropertyName("licenseKind")] string LicenseKind,
@@ -21,10 +24,9 @@ public static class LockFile
                 : LicenseInfo.Unknown;
     }
 
-    public sealed record Data(
+    internal sealed record Data(
         [property: JsonPropertyName("version")] int Version,
         [property: JsonPropertyName("generatedBy")] string GeneratedBy,
-        [property: JsonPropertyName("generatedAtUtc")] string GeneratedAtUtc,
         [property: JsonPropertyName("packages")] List<Entry> Packages);
 
     private static readonly JsonSerializerOptions Options = new()
@@ -46,7 +48,6 @@ public static class LockFile
         var data = new Data(
             CurrentVersion,
             $"licenselock/{toolVersion}",
-            DateTimeOffset.UtcNow.ToString("O"),
             packages
                 .OrderBy(p => p.Id, StringComparer.OrdinalIgnoreCase)
                 .Select(p => new Entry(p.Id, p.Version, p.License.Kind.ToString(), p.License.Value))
@@ -67,6 +68,9 @@ public static class LockFile
             var data = JsonSerializer.Deserialize<Data>(File.ReadAllText(path), Options);
             if (data is null || data.Packages is null)
                 throw new ScanException($"Lock file '{path}' is empty or malformed.");
+            if (data.Version > CurrentVersion)
+                throw new ScanException(
+                    $"Lock file '{path}' uses format version {data.Version}, but this licenselock only understands up to {CurrentVersion}. Upgrade licenselock.");
             return data;
         }
         catch (JsonException ex)

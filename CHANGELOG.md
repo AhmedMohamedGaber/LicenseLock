@@ -1,0 +1,34 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- `licenselock list` prints the license and category of every package in the restore graph (console, Markdown, JSON).
+- Documented relicensing cases now also fail when the package is newly added at an affected version.
+- The documented-change note is shown whenever a known case applies, not only when the nuspec license text is unchanged.
+- Markdown report escapes pipe characters in table cells.
+- Job summary output in the GitHub Action.
+- `.editorconfig`, analyzers with warnings as errors, XML documentation, coverage collection.
+- CONTRIBUTING, SECURITY, issue templates and a pull request template.
+
+### Changed
+- The lock file is deterministic: no timestamp, so `update` on an unchanged graph produces no diff.
+- Lock files from a newer format version are rejected with a clear message.
+- Scanning several projects keeps the highest version of a package, independent of file order.
+- Tool version is read from the assembly instead of a hard-coded constant.
+- File system errors (unwritable lock or output path) exit with code 3 instead of crashing.
+- Known cases re-sourced: MediatR and AutoMapper are RPL-1.5 or commercial (previously Apache-2.0), TickerQ and FluentAssertions notes corrected.
+
+### Fixed
+- `ECL-2.0` is classified as permissive.
+
+### Removed
+- The Polly entry: its Open Source Maintenance Fee applies only to a future major version, so no released version is affected yet.
+
+## [0.1.0] - Unreleased
+
+Initial private pre-release: `init`, `check`, `update`, license classification, documented relicensing cases, Markdown and JSON reports, GitHub Action with pull request comment.
