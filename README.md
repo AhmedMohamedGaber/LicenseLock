@@ -1,6 +1,14 @@
+<p align="center"><img src="icon.png" alt="LicenseLock" width="96"></p>
+
 # LicenseLock
 
+[![CI](https://github.com/AhmedMohamedGaber/LicenseLock/actions/workflows/ci.yml/badge.svg)](https://github.com/AhmedMohamedGaber/LicenseLock/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![.NET 8](https://img.shields.io/badge/.NET-8.0-512bd4.svg)](https://dotnet.microsoft.com/)
+
 **Catch NuGet license changes before they merge.**
+
+> **Status:** pre-release (0.1.0). Not yet published to NuGet, so `dotnet tool install` and the GitHub Action work once the first package is released. Until then, build from source.
 
 LicenseLock records the license of every package in your restore graph, direct and transitive, in a committed `licenses.lock.json` file. From then on, `licenselock check` fails your CI the moment a package update changes its license, so a Dependabot or Renovate PR can never silently relicense your dependencies.
 
@@ -15,7 +23,6 @@ In the last year, several popular .NET packages changed their license, and some 
 | FluentAssertions | Apache-2.0 → paid for commercial use (Xceed) | major version |
 | PDFsharp | MIT → AGPL-3.0 **or** commercial | **minor update (6.2 → 6.5)** |
 | TickerQ | open source → commercial | **minor update** |
-| Polly | BSD-3 → Open Source Maintainer Fee | minor update |
 
 When the change ships in a minor update, automated dependency PRs merge it without anyone noticing. NuGet itself does not warn you: this is [NuGet/Home#11520](https://github.com/NuGet/Home/issues/11520), open since 2022, which proposes exactly this design (a committed licenses file, diffed on restore). LicenseLock is that design as a tool you can use today.
 
@@ -51,7 +58,7 @@ licenselock check    # diffs restore graph vs lock file, exit 1 on failing chang
 licenselock update   # accept the current licenses into the lock file
 ```
 
-Example `check` output after a Dependabot PR bumps a package whose license went commercial:
+Illustrative `check` output after a Dependabot PR bumps a package whose license changed (package names are made up):
 
 ```
 [FAIL] ! Acme.Pdf 6.2.0 -> 6.5.0: MIT -> AGPL-3.0-or-later
@@ -75,7 +82,7 @@ jobs:
       - uses: AhmedMohamedGaber/LicenseLock@v1
 ```
 
-The action restores nothing and needs no secrets beyond the default `GITHUB_TOKEN`. It runs `check`, posts or updates one comment on the PR with a diff table, and fails the check run when a license change needs review:
+The action runs `dotnet restore` for you and needs no secrets beyond the default `GITHUB_TOKEN`. It runs `check`, posts or updates one comment on the PR with a diff table, and fails the check run when a license change needs review:
 
 | Package | Change | License | Severity |
 | --- | --- | --- | --- |
@@ -101,20 +108,21 @@ Tune with `--fail-on warning` or `--fail-on info`.
 
 ### Documented recent changes
 
-Some real license changes never touched the nuspec license field. LicenseLock ships a small list of documented transitions (MediatR 13+, AutoMapper 15+, MassTransit 9+, FluentAssertions 8+, PDFsharp 6.5+, TickerQ 10.5+, Polly's maintainer-fee change) and fails the check when an update crosses one, even if the metadata looks identical. The list lives in [`src/LicenseLock/known-cases.json`](src/LicenseLock/known-cases.json) and is covered by tests; PRs adding documented cases are welcome.
+Some real license changes never touched the nuspec license field. LicenseLock ships a small list of documented transitions (MediatR 13+, AutoMapper 15+, MassTransit 9+, FluentAssertions 8+, PDFsharp 6.5+, TickerQ 10.5+) and fails the check when an update crosses one, even if the metadata looks identical. The list lives in [`src/LicenseLock/known-cases.json`](src/LicenseLock/known-cases.json) and is covered by tests; PRs adding documented cases are welcome.
 
 ## How it compares
 
-| | LicenseLock | nuget-license | PackageGuard |
-| --- | --- | --- | --- |
-| Model | **diff against a committed baseline** | snapshot scan | allow/deny policy scan |
-| Catches "MIT last week → commercial now" | **yes, automatically** | no (needs you to notice) | only if the new license is already on your deny list |
-| PR comment with the license diff | **yes, built in** | no | no |
-| Needs configuration | no | optional | yes (allow/deny lists) |
-| Transitive packages | yes | yes | yes |
-| SBOM | no | no | yes |
+LicenseLock is not a replacement for a license policy scanner. It answers a different question.
 
-The tools complement each other: policy scanners answer "is this license allowed?", LicenseLock answers "**did this update change the deal?**".
+| | LicenseLock | [nuget-license](https://github.com/sensslen/nuget-license) | [PackageGuard](https://github.com/dennisdoomen/packageguard) |
+| --- | --- | --- | --- |
+| Core question | **Did this update change the license?** | What licenses do I use, and are they allowed? | Does every package match my allow/deny policy? |
+| Approach | **Diff against a committed baseline** | Scan and validate against an allowed list | Policy scan |
+| Needs a policy up front | no | optional | yes |
+| Pull request comment with the diff | **built-in Action** | not built in | not built in |
+| Documented silent relicensing cases | **built-in list** | no | no |
+
+Use a policy scanner to decide which licenses you accept. Use LicenseLock to be told the moment an update moves a package out from under that decision. Check each project's own docs for its current feature set.
 
 ## CLI reference
 
@@ -136,15 +144,13 @@ Exit codes: `0` no failing changes, `1` changes at or above `--fail-on`, `2` bad
 
 - **Offline.** Licenses come from the nuspecs in your local package cache, exactly what `dotnet restore` downloaded. If a package cannot be resolved it is reported as `unknown`, never guessed.
 - **The lock file is the source of truth.** Reviews happen on `licenses.lock.json` diffs in git, like `packages.lock.json`.
-- **Zero dependencies.** The tool is a single self-contained binary.
+- **No runtime dependencies.** The tool uses only the .NET 8 SDK/runtime and the BCL, with no third-party NuGet packages.
 - **No license verdicts.** LicenseLock reports what changed and its category. Whether a change is acceptable is your (and your lawyer's) call; `licenselock update` is how you record that decision.
 
 ## Roadmap
 
-- Renovate support note (it already works: the Action comments on any PR)
 - `licenselock list` to print the current license inventory
 - Baseline policy file (treat specific packages as accepted)
-- npm / central package management parity checks
 
 ## Contributing
 
