@@ -2,7 +2,7 @@ using LicenseLock.Core;
 
 namespace LicenseLock.Cli;
 
-/// <summary>Command line entry point: init, check, update and list.</summary>
+/// <summary>Command line entry point: init, check, update, list and sbom.</summary>
 internal static class App
 {
     /// <summary>The tool version, read from the assembly so it always matches the package.</summary>
@@ -37,7 +37,7 @@ internal static class App
         }
 
         var command = args[0].ToLowerInvariant();
-        if (command is not ("init" or "check" or "update" or "list"))
+        if (command is not ("init" or "check" or "update" or "list" or "sbom"))
         {
             errWriter.WriteLine($"error: unknown command '{args[0]}'.");
             PrintHelp(errWriter);
@@ -55,6 +55,12 @@ internal static class App
             return 2;
         }
 
+        if (options.Format == OutputFormat.Sarif && command != "check")
+        {
+            errWriter.WriteLine("error: --format sarif is only available for 'check'.");
+            return 2;
+        }
+
         try
         {
             return command switch
@@ -63,6 +69,7 @@ internal static class App
                 "check" => Check(options, outWriter),
                 "update" => Update(options, outWriter),
                 "list" => List(options, outWriter),
+                "sbom" => Sbom(options, outWriter),
                 _ => 2
             };
         }
@@ -96,6 +103,13 @@ internal static class App
         return 0;
     }
 
+    private static int Sbom(Options options, TextWriter output)
+    {
+        var packages = PackageScanner.Scan(options.Path);
+        WriteOutput(options, SbomWriter.Render(packages, Version), output);
+        return 0;
+    }
+
     private static int Init(Options options, TextWriter output)
     {
         var packages = PackageScanner.Scan(options.Path);
@@ -122,7 +136,7 @@ internal static class App
     {
         var packages = PackageScanner.Scan(options.Path);
         var baseline = LockFile.Read(options.LockPath);
-        var changes = DiffEngine.Compute(baseline.Packages, packages);
+        var changes = ApplyExceptions(options, DiffEngine.Compute(baseline.Packages, packages));
         var failAt = options.FailOn;
 
         switch (options.Format)
@@ -133,6 +147,9 @@ internal static class App
             case OutputFormat.Json:
                 WriteOutput(options, Report.ToJson(changes), output);
                 break;
+            case OutputFormat.Sarif:
+                WriteOutput(options, SarifReport.Render(changes, Version, LockUri(options.LockPath)), output);
+                break;
             default:
                 Report.WriteConsole(output, changes);
                 break;
@@ -140,6 +157,26 @@ internal static class App
 
         var worst = changes.Count == 0 ? Severity.Info : changes.Max(c => c.Severity);
         return worst >= failAt ? 1 : 0;
+    }
+
+    /// <summary>Applies the exceptions file: the explicit --exceptions path (which must exist) or the default next to the lock file (optional).</summary>
+    private static IReadOnlyList<PackageChange> ApplyExceptions(Options options, IReadOnlyList<PackageChange> changes)
+    {
+        var path = options.ExceptionsPath ?? ExceptionsFile.DefaultPathFor(options.LockPath);
+        if (options.ExceptionsPath is null && !File.Exists(path))
+            return changes;
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        return ExceptionsFile.Apply(changes, ExceptionsFile.Read(path), today);
+    }
+
+    /// <summary>Lock file path for SARIF locations: relative to the working directory when inside it, with forward slashes.</summary>
+    private static string LockUri(string lockPath)
+    {
+        var relative = Path.GetRelativePath(Directory.GetCurrentDirectory(), Path.GetFullPath(lockPath));
+        if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
+            relative = Path.GetFileName(lockPath);
+        return relative.Replace('\\', '/');
     }
 
     private static int Update(Options options, TextWriter output)
@@ -182,13 +219,17 @@ internal static class App
               licenselock check    Diff the restore graph against the lock file
               licenselock update   Accept the current licenses into the lock file
               licenselock list     Print every package license in the restore graph
+              licenselock sbom     Write a CycloneDX 1.5 JSON bill of materials
 
             Options:
               -p, --path <dir>     Project, solution or directory to scan (default: current directory).
                                    Reads project.assets.json, so run 'dotnet restore' first.
               --lock <file>        Lock file location (default: licenses.lock.json next to --path).
               --format <fmt>       check/list output: console (default), markdown or json.
-              --output <file>      Write markdown/json output to a file instead of stdout.
+                                   check also accepts sarif (SARIF 2.1.0).
+              --exceptions <file>  Accepted-exceptions file for check (default: licenselock.exceptions.json
+                                   next to the lock file, used only if it exists).
+              --output <file>      Write markdown/json/sarif/sbom output to a file instead of stdout.
               --fail-on <level>    Exit 1 at this severity: fail (default), warning or info.
               -h, --help           Show this help.
               -v, --version        Show the version.

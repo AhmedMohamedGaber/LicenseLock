@@ -12,7 +12,10 @@ internal enum OutputFormat
     Markdown,
 
     /// <summary>Machine readable JSON.</summary>
-    Json
+    Json,
+
+    /// <summary>SARIF 2.1.0, for GitHub code scanning and other SARIF viewers (<c>check</c> only).</summary>
+    Sarif
 }
 
 /// <summary>Parsed command line options shared by all commands.</summary>
@@ -21,12 +24,14 @@ internal enum OutputFormat
 /// <param name="Format">Output format.</param>
 /// <param name="OutputFile">Optional file to write Markdown or JSON output to.</param>
 /// <param name="FailOn">Lowest severity that makes <c>check</c> exit with 1.</param>
+/// <param name="ExceptionsPath">Explicit exceptions file, or <see langword="null"/> to use the default next to the lock file.</param>
 internal sealed record Options(
     string Path,
     string LockPath,
     OutputFormat Format,
     string? OutputFile,
-    Severity FailOn)
+    Severity FailOn,
+    string? ExceptionsPath = null)
 {
     /// <summary>Parses the arguments that follow the command name.</summary>
     /// <exception cref="ScanException">An option is unknown, missing a value or has an invalid value.</exception>
@@ -37,6 +42,7 @@ internal sealed record Options(
         var format = OutputFormat.Console;
         string? outputFile = null;
         var failOn = Severity.Fail;
+        string? exceptionsPath = null;
 
         var list = args.ToList();
         for (var i = 0; i < list.Count; i++)
@@ -61,7 +67,7 @@ internal sealed record Options(
                 case "--format":
                     format = Enum.TryParse<OutputFormat>(Next(), ignoreCase: true, out var f)
                         ? f
-                        : throw new ScanException("--format must be console, markdown or json.");
+                        : throw new ScanException("--format must be console, markdown, json or sarif.");
                     break;
                 case "--output":
                     outputFile = Next();
@@ -71,11 +77,14 @@ internal sealed record Options(
                         ? s
                         : throw new ScanException("--fail-on must be fail, warning or info.");
                     break;
+                case "--exceptions":
+                    exceptionsPath = Next();
+                    break;
                 default:
                     throw new ScanException($"Unknown option '{option}'.");
             }
         }
 
-        return new Options(path, lockPath ?? LockFile.DefaultPathFor(path), format, outputFile, failOn);
+        return new Options(path, lockPath ?? LockFile.DefaultPathFor(path), format, outputFile, failOn, exceptionsPath);
     }
 }

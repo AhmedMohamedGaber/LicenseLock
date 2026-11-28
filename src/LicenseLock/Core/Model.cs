@@ -61,6 +61,15 @@ internal sealed record LicenseInfo(LicenseKind Kind, string Value)
 internal sealed record ResolvedPackage(string Id, string Version, LicenseInfo License);
 
 /// <summary>One difference between the lock file and the current restore graph.</summary>
+/// <param name="Kind">What kind of change this is.</param>
+/// <param name="Severity">How serious the change is.</param>
+/// <param name="Id">Package id.</param>
+/// <param name="OldVersion">Version in the lock file, or <see langword="null"/> for an added package.</param>
+/// <param name="NewVersion">Version in the restore graph, or <see langword="null"/> for a removed package.</param>
+/// <param name="OldLicense">License recorded in the lock file, if any.</param>
+/// <param name="NewLicense">License in the restore graph, if any.</param>
+/// <param name="Note">Extra context such as a documented relicensing or an exception note.</param>
+/// <param name="AcceptedReason">Set when an entry in the exceptions file accepted this change; the severity is then <see cref="Severity.Info"/>.</param>
 internal sealed record PackageChange(
     ChangeKind Kind,
     Severity Severity,
@@ -69,7 +78,8 @@ internal sealed record PackageChange(
     string? NewVersion,
     LicenseInfo? OldLicense,
     LicenseInfo? NewLicense,
-    string? Note);
+    string? Note,
+    string? AcceptedReason = null);
 
 /// <summary>Raised when the restore graph cannot be read.</summary>
 internal sealed class ScanException : Exception

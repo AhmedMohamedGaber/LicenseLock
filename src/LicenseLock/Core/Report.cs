@@ -21,24 +21,16 @@ internal static class Report
 
         foreach (var change in actionable)
         {
-            var tag = change.Severity switch
-            {
-                Severity.Fail => "FAIL",
-                Severity.Warning => "WARN",
-                _ => "info"
-            };
+            var tag = change.AcceptedReason is not null
+                ? "ACCEPTED"
+                : change.Severity switch
+                {
+                    Severity.Fail => "FAIL",
+                    Severity.Warning => "WARN",
+                    _ => "info"
+                };
 
-            var line = change.Kind switch
-            {
-                ChangeKind.Added =>
-                    $"[{tag}] + {change.Id} {change.NewVersion} ({Describe(change.NewLicense)})",
-                ChangeKind.Removed =>
-                    $"[{tag}] - {change.Id} {change.OldVersion}",
-                ChangeKind.VersionChanged =>
-                    $"[{tag}] ~ {change.Id} {change.OldVersion} -> {change.NewVersion} (license unchanged: {Describe(change.NewLicense)})",
-                _ =>
-                    $"[{tag}] ! {change.Id} {change.OldVersion} -> {change.NewVersion}: {Describe(change.OldLicense)} -> {Describe(change.NewLicense)}"
-            };
+            var line = $"[{tag}] {Headline(change)}";
             writer.WriteLine(line);
             if (change.Note is not null)
                 writer.WriteLine($"       {change.Note}");
@@ -48,6 +40,19 @@ internal static class Report
         writer.WriteLine(SummaryLine(changes));
     }
 
+    /// <summary>One-line description of a change without its severity tag, e.g. <c>! MediatR 12.4.1 -> 13.0.0: MIT -> custom</c>.</summary>
+    internal static string Headline(PackageChange change) => change.Kind switch
+    {
+        ChangeKind.Added =>
+            $"+ {change.Id} {change.NewVersion} ({Describe(change.NewLicense)})",
+        ChangeKind.Removed =>
+            $"- {change.Id} {change.OldVersion}",
+        ChangeKind.VersionChanged =>
+            $"~ {change.Id} {change.OldVersion} -> {change.NewVersion} (license unchanged: {Describe(change.NewLicense)})",
+        _ =>
+            $"! {change.Id} {change.OldVersion} -> {change.NewVersion}: {Describe(change.OldLicense)} -> {Describe(change.NewLicense)}"
+    };
+
     public static string SummaryLine(IReadOnlyList<PackageChange> changes)
     {
         var failures = changes.Count(c => c.Severity == Severity.Fail);
@@ -56,8 +61,10 @@ internal static class Report
         var versionChanges = changes.Count(c => c.Kind == ChangeKind.VersionChanged);
         var added = changes.Count(c => c.Kind == ChangeKind.Added);
         var removed = changes.Count(c => c.Kind == ChangeKind.Removed);
-        return $"{licenseChanges} license change(s), {versionChanges} version change(s), " +
-               $"{added} added, {removed} removed; {failures} failing, {warnings} warning(s).";
+        var accepted = changes.Count(c => c.AcceptedReason is not null);
+        var summary = $"{licenseChanges} license change(s), {versionChanges} version change(s), " +
+                      $"{added} added, {removed} removed; {failures} failing, {warnings} warning(s)";
+        return accepted > 0 ? $"{summary}, {accepted} accepted by exception." : summary + ".";
     }
 
     /// <summary>Renders the full license inventory as JSON.</summary>
@@ -130,12 +137,14 @@ internal static class Report
             writer.WriteLine("| --- | --- | --- | --- |");
             foreach (var change in changes)
             {
-                var severity = change.Severity switch
-                {
-                    Severity.Fail => ":x: fail",
-                    Severity.Warning => ":warning: warning",
-                    _ => "info"
-                };
+                var severity = change.AcceptedReason is not null
+                    ? ":white_check_mark: accepted"
+                    : change.Severity switch
+                    {
+                        Severity.Fail => ":x: fail",
+                        Severity.Warning => ":warning: warning",
+                        _ => "info"
+                    };
                 var what = change.Kind switch
                 {
                     ChangeKind.Added => $"added {change.NewVersion}",
@@ -191,7 +200,8 @@ internal static class Report
                 newLicense = c.NewLicense is null ? null : c.NewLicense.Display,
                 oldCategory = c.OldLicense is null ? null : CategoryOf(c.OldLicense),
                 newCategory = c.NewLicense is null ? null : CategoryOf(c.NewLicense),
-                note = c.Note
+                note = c.Note,
+                acceptedReason = c.AcceptedReason
             })
         };
 

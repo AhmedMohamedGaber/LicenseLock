@@ -57,6 +57,7 @@ licenselock init     # writes licenses.lock.json — commit it
 licenselock check    # diffs restore graph vs lock file, exit 1 on failing changes
 licenselock update   # accept the current licenses into the lock file
 licenselock list     # print the license of every package in the restore graph
+licenselock sbom     # write a CycloneDX 1.5 bill of materials
 ```
 
 Real output from this repository's test bench: a project on MediatR 12.4.1 and Serilog 4.0.2, then a Dependabot-style bump to MediatR 13.0.0 and Serilog 4.1.0:
@@ -127,23 +128,68 @@ To accept a change, run `licenselock update` locally and commit the updated `lic
 
 Tune with `--fail-on warning` or `--fail-on info`.
 
+### Accepting a reviewed change
+
+`licenselock update` accepts every current change into the baseline. When you want to accept one specific change and keep the reason in git, add an exceptions file. `check` reads `licenselock.exceptions.json` next to the lock file automatically (or pass `--exceptions <file>`):
+
+```json
+{
+  "version": 1,
+  "exceptions": [
+    {
+      "id": "MediatR",
+      "version": "13.0.0",
+      "reason": "Legal approved the RPL-1.5 option for this internal tool (ticket LEGAL-123)",
+      "expires": "2027-06-30"
+    }
+  ]
+}
+```
+
+- `id` and `reason` are required, so every exception is auditable. `version` and `expires` are optional; without `version` the exception covers any version of that package.
+- A matching change is shown as `ACCEPTED` with the reason and no longer fails the check. It stays visible in the console, Markdown, JSON and SARIF output.
+- An exception stops applying the day after `expires`. The change fails again and its note says the exception expired.
+- Exceptions only cover changes that would warn or fail. They never hide anything, and `update` ignores the file.
+
+### SARIF and GitHub code scanning
+
+`licenselock check --format sarif --output licenselock.sarif` writes SARIF 2.1.0. Failing changes are errors, warnings are warnings, info changes are notes, and exception-accepted changes carry a SARIF suppression with the reason. Results point at `licenses.lock.json`.
+
+```yaml
+- run: dotnet restore
+- run: dotnet tool install --global LicenseLock
+- run: licenselock check --format sarif --output licenselock.sarif
+  continue-on-error: true
+- uses: github/codeql-action/upload-sarif@v4
+  with:
+    sarif_file: licenselock.sarif
+```
+
+Code scanning needs GitHub Advanced Security on private repositories and `security-events: write` on the job. The output validates against the official SARIF 2.1.0 JSON schema.
+
+### SBOM
+
+`licenselock sbom --output bom.json` writes a CycloneDX 1.5 JSON bill of materials for the restore graph: one component per package with its purl (`pkg:nuget/...`), version and declared license. It needs no lock file, has no timestamp or serial number so the same graph always gives the same file, and validates against the official CycloneDX 1.5 JSON schema. It lists components only; it does not describe the dependency tree between them.
+
 ### Documented recent changes
 
 Some real license changes never touched the nuspec license field. LicenseLock ships a small list of documented transitions (MediatR 13+, AutoMapper 15+, MassTransit 9+, FluentAssertions 8+, PDFsharp 6.5+, TickerQ 10.5+; each entry links its source) and fails the check when an update crosses one, even if the metadata looks identical. The list lives in [`src/LicenseLock/known-cases.json`](src/LicenseLock/known-cases.json) and is covered by tests; PRs adding documented cases are welcome.
 
 ## How it compares
 
-LicenseLock is not a replacement for a license policy scanner. It answers a different question.
+LicenseLock is not a replacement for a license policy scanner. It answers a different question: did an update change a license I had already accepted?
 
 | | LicenseLock | [nuget-license](https://github.com/sensslen/nuget-license) | [PackageGuard](https://github.com/dennisdoomen/packageguard) |
 | --- | --- | --- | --- |
-| Core question | **Did this update change the license?** | What licenses do I use, and are they allowed? | Does every package match my allow/deny policy? |
-| Approach | **Diff against a committed baseline** | Scan and validate against an allowed list | Policy scan |
-| Needs a policy up front | no | optional | yes |
-| Pull request comment with the diff | **built-in Action** | not built in | not built in |
-| Documented silent relicensing cases | **built-in list** | no | no |
+| Core approach | Diff against a committed baseline | Analyze, print and validate licenses | Scan against a deny or allow list |
+| Allow/deny license policy | no (the baseline and exceptions file are the policy) | yes, optional allowed list | yes |
+| Fails when a license changed since an accepted state | yes | not described in its README | not described in its README |
+| Built-in pull request comment | yes (GitHub Action) | not described in its README | not described in its README |
+| Documented relicensing list | yes, each entry with a source | not described in its README | not described in its README |
+| SARIF output | yes (`check`) | not described in its README | yes, for its risk reports |
+| SBOM | CycloneDX 1.5 (`sbom`) | not described in its README | not described in its README |
 
-Use a policy scanner to decide which licenses you accept. Use LicenseLock to be told the moment an update moves a package out from under that decision. Check each project's own docs for its current feature set.
+"Not described in its README" means the feature is not mentioned there; it does not prove the feature is absent. This table reflects each project's README as read on 2026-11-28, so check their current docs. Use a policy scanner to decide which licenses you accept. Use LicenseLock to be told the moment an update moves a package out from under that decision.
 
 ## CLI reference
 
@@ -152,11 +198,14 @@ licenselock init     Record every package license in licenses.lock.json
 licenselock check    Diff the restore graph against the lock file
 licenselock update   Accept the current licenses into the lock file
 licenselock list     Print every package license in the restore graph
+licenselock sbom     Write a CycloneDX 1.5 JSON bill of materials
 
 -p, --path <dir>     Project, solution or directory to scan (default: current directory)
 --lock <file>        Lock file location (default: licenses.lock.json next to --path)
---format <fmt>       check/list output: console (default), markdown or json
---output <file>      Write markdown/json output to a file instead of stdout
+--format <fmt>       check/list output: console (default), markdown or json; check also sarif
+--exceptions <file>  Accepted-exceptions file for check (default: licenselock.exceptions.json
+                     next to the lock file, used only if it exists)
+--output <file>      Write markdown/json/sarif/sbom output to a file instead of stdout
 --fail-on <level>    Exit 1 at this severity: fail (default), warning or info
 ```
 
@@ -177,13 +226,14 @@ Stated plainly, so you can judge fit:
 - **It trusts the nuspec.** If a package declares the wrong license, or a license change is only in a README or website, LicenseLock cannot see it. The documented-changes list covers a few well-known cases and is not exhaustive.
 - **One version per package.** If projects in a solution resolve different versions of the same package, the highest version is recorded.
 - **Classification is a heuristic.** An `A OR B` expression takes the stricter side. Unrecognized SPDX ids are `unknown` and fail on a change. It is not legal advice.
-- **No SBOM, no policy file, no vulnerability data.** Use a dedicated tool for those.
+- **No policy file, no vulnerability data.** There is no allow or deny list; the baseline and the exceptions file are the policy. Use a dedicated tool for vulnerabilities.
+- **The SBOM lists components only.** No dependency relationships, hashes or supplier data.
 - **Not published yet.** See the status note at the top.
 
 ## Roadmap
 
-- Accepted-exceptions file, so a reviewed package does not fail again.
-- SARIF output for GitHub code scanning.
+- An allow/deny license policy, if there is demand.
+- Dependency relationships in the SBOM.
 - More documented transitions, each with a source link (PRs welcome).
 
 ## Contributing
@@ -196,7 +246,7 @@ dotnet test
 dotnet test --collect:"XPlat Code Coverage"
 ```
 
-Current test suite: 64 tests, 91% line and 77% branch coverage (coverlet, measured on the final commit before this README edit). See [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md) and [SECURITY.md](SECURITY.md).
+Current test suite: 90 tests, 95% line and 84% branch coverage (coverlet, measured locally). See [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md) and [SECURITY.md](SECURITY.md).
 
 ## License
 

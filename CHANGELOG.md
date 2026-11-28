@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `licenselock check --format sarif`: SARIF 2.1.0 output for GitHub code scanning, with suppressions for accepted changes.
+- Accepted-exceptions file (`licenselock.exceptions.json`, `--exceptions`): accept a reviewed change with a required reason and an optional version and expiry.
+- `licenselock sbom`: deterministic CycloneDX 1.5 JSON bill of materials.
 - `licenselock list` prints the license and category of every package in the restore graph (console, Markdown, JSON).
 - Documented relicensing cases now also fail when the package is newly added at an affected version.
 - The documented-change note is shown whenever a known case applies, not only when the nuspec license text is unchanged.
