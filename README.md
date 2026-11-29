@@ -8,7 +8,7 @@
 
 **Catch NuGet license changes before they merge.**
 
-> **Status:** pre-release (0.1.0). Not yet published to NuGet, so `dotnet tool install` and the GitHub Action work once the first package is released. Until then, build from source.
+> **Status:** 0.1.0, first public release. Install with `dotnet tool install --global LicenseLock`.
 
 LicenseLock records the license of every package in your restore graph, direct and transitive, in a committed `licenses.lock.json` file. From then on, `licenselock check` fails your CI the moment a package update changes its license, so a Dependabot or Renovate PR can never silently relicense your dependencies.
 
@@ -93,7 +93,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: AhmedMohamedGaber/LicenseLock@v1
+      - uses: AhmedMohamedGaber/LicenseLock@v0.1.0
 ```
 
 The action runs `dotnet restore` for you and needs no secrets beyond the default `GITHUB_TOKEN`. Commenting needs `pull-requests: write`, so give the job that permission:
@@ -228,7 +228,6 @@ Stated plainly, so you can judge fit:
 - **Classification is a heuristic.** An `A OR B` expression takes the stricter side. Unrecognized SPDX ids are `unknown` and fail on a change. It is not legal advice.
 - **No policy file, no vulnerability data.** There is no allow or deny list; the baseline and the exceptions file are the policy. Use a dedicated tool for vulnerabilities.
 - **The SBOM lists components only.** No dependency relationships, hashes or supplier data.
-- **Not published yet.** See the status note at the top.
 
 ## Roadmap
 
@@ -251,3 +250,4 @@ Current test suite: 90 tests, 95% line and 84% branch coverage (coverlet, measur
 ## License
 
 [MIT](LICENSE). And yes, LicenseLock watches its own dependencies in CI.
+

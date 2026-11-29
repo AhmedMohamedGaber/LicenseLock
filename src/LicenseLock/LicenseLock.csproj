@@ -17,6 +17,7 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/AhmedMohamedGaber/LicenseLock</PackageProjectUrl>
     <RepositoryUrl>https://github.com/AhmedMohamedGaber/LicenseLock</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
@@ -29,3 +30,4 @@
   </ItemGroup>
 
 </Project>
+

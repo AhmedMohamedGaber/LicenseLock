@@ -6,7 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-29
+
+First public release.
+
 ### Added
+- `init`, `check` and `update` commands, license classification, documented relicensing cases, Markdown and JSON reports, and a GitHub Action with a pull request comment.
 - `licenselock check --format sarif`: SARIF 2.1.0 output for GitHub code scanning, with suppressions for accepted changes.
 - Accepted-exceptions file (`licenselock.exceptions.json`, `--exceptions`): accept a reviewed change with a required reason and an optional version and expiry.
 - `licenselock sbom`: deterministic CycloneDX 1.5 JSON bill of materials.
@@ -31,7 +36,3 @@ All notable changes to this project are documented here. The format follows
 
 ### Removed
 - The Polly entry: its Open Source Maintenance Fee applies only to a future major version, so no released version is affected yet.
-
-## [0.1.0] - Unreleased
-
-Initial private pre-release: `init`, `check`, `update`, license classification, documented relicensing cases, Markdown and JSON reports, GitHub Action with pull request comment.
