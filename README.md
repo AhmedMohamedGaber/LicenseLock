@@ -10,7 +10,7 @@
 
 **Catch NuGet license changes before they merge.**
 
-> **Status:** 0.1.1. Install with `dotnet tool install --global LicenseLock`.
+> **Status:** 0.1.2. Install with `dotnet tool install --global LicenseLock`.
 
 LicenseLock records the license of every package in your restore graph, direct and transitive, in a committed `licenses.lock.json` file. From then on, `licenselock check` fails your CI the moment a package update changes its license, so a Dependabot or Renovate PR can never silently relicense your dependencies.
 
@@ -95,7 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: AhmedMohamedGaber/LicenseLock@v0.1.1
+      - uses: AhmedMohamedGaber/LicenseLock@v0.1.2
 ```
 
 The action runs `dotnet restore` for you and needs no secrets beyond the default `GITHUB_TOKEN`. Commenting needs `pull-requests: write`, so give the job that permission:

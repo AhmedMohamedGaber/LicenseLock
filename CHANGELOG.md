@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-11-29
+
 ### Fixed
 - `--path` now accepts the project, solution or file types the help text always promised. Before, passing a `.csproj` or `.sln` failed with a JSON parse error.
 
