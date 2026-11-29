@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-29
+
+### Fixed
+- README renders on nuget.org: the icon is a Markdown image with an absolute URL instead of raw HTML.
+
+### Added
+- NuGet version and downloads badges.
+
 ## [0.1.0] - 2026-11-29
 
 First public release.

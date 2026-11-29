@@ -10,7 +10,7 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>licenselock</ToolCommandName>
     <PackageId>LicenseLock</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Authors>Ahmed Mohamed</Authors>
     <Description>Detects NuGet package license changes between restores. init records the license of every package (including transitive) in licenses.lock.json; check fails CI when an update changes it.</Description>
     <PackageTags>nuget;license;licensing;spdx;supply-chain;ci;dependabot;renovate</PackageTags>

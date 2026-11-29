@@ -1,14 +1,16 @@
-<p align="center"><img src="icon.png" alt="LicenseLock" width="96"></p>
+![LicenseLock icon](https://raw.githubusercontent.com/AhmedMohamedGaber/LicenseLock/main/icon.png)
 
 # LicenseLock
 
+[![NuGet](https://img.shields.io/nuget/v/LicenseLock.svg)](https://www.nuget.org/packages/LicenseLock)
+[![NuGet downloads](https://img.shields.io/nuget/dt/LicenseLock.svg)](https://www.nuget.org/packages/LicenseLock)
 [![CI](https://github.com/AhmedMohamedGaber/LicenseLock/actions/workflows/ci.yml/badge.svg)](https://github.com/AhmedMohamedGaber/LicenseLock/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/AhmedMohamedGaber/LicenseLock/blob/main/LICENSE)
 [![.NET 8](https://img.shields.io/badge/.NET-8.0-512bd4.svg)](https://dotnet.microsoft.com/)
 
 **Catch NuGet license changes before they merge.**
 
-> **Status:** 0.1.0, first public release. Install with `dotnet tool install --global LicenseLock`.
+> **Status:** 0.1.1. Install with `dotnet tool install --global LicenseLock`.
 
 LicenseLock records the license of every package in your restore graph, direct and transitive, in a committed `licenses.lock.json` file. From then on, `licenselock check` fails your CI the moment a package update changes its license, so a Dependabot or Renovate PR can never silently relicense your dependencies.
 
@@ -93,7 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: AhmedMohamedGaber/LicenseLock@v0.1.0
+      - uses: AhmedMohamedGaber/LicenseLock@v0.1.1
 ```
 
 The action runs `dotnet restore` for you and needs no secrets beyond the default `GITHUB_TOKEN`. Commenting needs `pull-requests: write`, so give the job that permission:
