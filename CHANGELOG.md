@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- `--path` now accepts the project, solution or file types the help text always promised. Before, passing a `.csproj` or `.sln` failed with a JSON parse error.
+
+### Added
+- Scan a `.csproj`, `.fsproj`, `.vbproj`, `.sln` or `.slnx` directly. Solutions scan only the projects they list.
+- Honors a literal `MSBuildProjectExtensionsPath` or `BaseIntermediateOutputPath` (in the project or a `Directory.Build.props`) when locating the restore graph.
+- Legacy `packages.config` projects, which have no restore graph: licenses are read from the solution `packages` folder, `NUGET_PACKAGES` or the global cache. A `packages.config` next to a restored PackageReference project is ignored.
+- Tests for MAUI multi-targeting, solution files, custom intermediate paths and `packages.config`. Central package management and `Directory.Build.props` were verified against a real `dotnet restore`.
+
 ## [0.1.1] - 2026-11-29
 
 ### Fixed
