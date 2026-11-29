@@ -10,7 +10,7 @@
 
 **Catch NuGet license changes before they merge.**
 
-> **Status:** 0.1.1. Install with `dotnet tool install --global LicenseLock`.
+> **Status:** 0.1.2. Install with `dotnet tool install --global LicenseLock`.
 
 LicenseLock records the license of every package in your restore graph, direct and transitive, in a committed `licenses.lock.json` file. From then on, `licenselock check` fails your CI the moment a package update changes its license, so a Dependabot or Renovate PR can never silently relicense your dependencies.
 
@@ -95,7 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: AhmedMohamedGaber/LicenseLock@v0.1.1
+      - uses: AhmedMohamedGaber/LicenseLock@v0.1.2
 ```
 
 The action runs `dotnet restore` for you and needs no secrets beyond the default `GITHUB_TOKEN`. Commenting needs `pull-requests: write`, so give the job that permission:
@@ -202,7 +202,7 @@ licenselock update   Accept the current licenses into the lock file
 licenselock list     Print every package license in the restore graph
 licenselock sbom     Write a CycloneDX 1.5 JSON bill of materials
 
--p, --path <dir>     Project, solution or directory to scan (default: current directory)
+-p, --path <path>    Directory, .csproj/.fsproj/.vbproj, .sln/.slnx or project.assets.json (default: current directory)
 --lock <file>        Lock file location (default: licenses.lock.json next to --path)
 --format <fmt>       check/list output: console (default), markdown or json; check also sarif
 --exceptions <file>  Accepted-exceptions file for check (default: licenselock.exceptions.json
@@ -224,6 +224,7 @@ Exit codes: `0` no failing changes, `1` changes at or above `--fail-on`, `2` bad
 
 Stated plainly, so you can judge fit:
 
+- **What it reads.** The restore graph (`obj/project.assets.json`) of every project, which already includes central package management (`Directory.Packages.props`), `PackageReference` items from `Directory.Build.props` or `.targets`, and every target framework of a multi-targeted project such as .NET MAUI. Legacy `packages.config` projects are read from the `packages` folder or global cache. Not read: Paket, and MSBuild properties that need evaluation (only literal `BaseIntermediateOutputPath` values are followed).
 - **It reads what restore downloaded.** Run `dotnet restore` first. Packages missing from the local cache are recorded as `unknown`, never guessed.
 - **It trusts the nuspec.** If a package declares the wrong license, or a license change is only in a README or website, LicenseLock cannot see it. The documented-changes list covers a few well-known cases and is not exhaustive.
 - **One version per package.** If projects in a solution resolve different versions of the same package, the highest version is recorded.
