@@ -31,7 +31,7 @@ jobs:
 
       - name: Upload coverage
         if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: coverage/**/coverage.cobertura.xml
@@ -42,7 +42,7 @@ jobs:
 
       - name: Upload nupkg
         if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: LicenseLock.nupkg
           path: nupkgs/*.nupkg
