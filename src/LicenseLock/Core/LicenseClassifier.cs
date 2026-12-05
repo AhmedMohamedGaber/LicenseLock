@@ -7,7 +7,8 @@ internal static class LicenseClassifier
     {
         "MIT", "MIT-0", "Apache-2.0", "BSD-1-Clause", "BSD-2-Clause", "BSD-3-Clause",
         "0BSD", "ISC", "MS-PL", "Unlicense", "CC0-1.0", "Zlib", "BSL-1.0", "WTFPL",
-        "PostgreSQL", "UPL-1.0", "ECL-2.0", "Artistic-2.0", "Python-2.0", "CC-BY-4.0", "NCSA"
+        "PostgreSQL", "UPL-1.0", "ECL-2.0", "Artistic-2.0", "Python-2.0", "CC-BY-4.0", "NCSA",
+        "BlueOak-1.0.0", "Unicode-3.0", "Unicode-DFS-2016", "X11", "Apache-1.1"
     };
 
     private static readonly string[] WeakCopyleftPrefixes =
@@ -72,6 +73,12 @@ internal static class LicenseClassifier
 
     private static LicenseCategory CategorizeOperand(string operand)
     {
+        // "Apache-2.0 WITH LLVM-exception": an exception only adds permissions,
+        // so the base license decides the category.
+        var withIndex = operand.IndexOf(" WITH ", StringComparison.OrdinalIgnoreCase);
+        if (withIndex > 0)
+            operand = operand[..withIndex].Trim();
+
         if (ContainsCommercialMarker(operand))
             return LicenseCategory.Commercial;
         if (Permissive.Contains(operand))

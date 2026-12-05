@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- An SPDX expression with an exception, such as `Apache-2.0 WITH LLVM-exception`, is now classified by its base license. Before, it was `Unknown` and failed the check.
+- `Unicode-3.0`, `Unicode-DFS-2016`, `BlueOak-1.0.0`, `X11` and `Apache-1.1` are recognized as permissive instead of `Unknown`.
+
 ## [0.1.2] - 2026-11-29
 
 ### Fixed
