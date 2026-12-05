@@ -19,6 +19,13 @@ public class ClassifierTests
     [InlineData("Commercial", "Commercial")]
     [InlineData("LicenseRef-LuckyPenny", "Custom")]
     [InlineData("SomethingMadeUp-1.0", "Unknown")]
+    [InlineData("Apache-2.0 WITH LLVM-exception", "Permissive")]
+    [InlineData("GPL-2.0-only WITH Classpath-exception-2.0", "StrongCopyleft")]
+    [InlineData("Unicode-3.0", "Permissive")]
+    [InlineData("Unicode-DFS-2016", "Permissive")]
+    [InlineData("BlueOak-1.0.0", "Permissive")]
+    [InlineData("X11", "Permissive")]
+    [InlineData("Apache-1.1", "Permissive")]
     public void Categorizes_Spdx_Expressions(string expression, string expectedName)
     {
         var expected = Enum.Parse<LicenseCategory>(expectedName);
